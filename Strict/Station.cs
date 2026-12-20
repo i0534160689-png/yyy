@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 sealed class Station : Window
@@ -24,7 +25,7 @@ sealed class Station : Window
         if(args.Length==1 && args[0]=="--test"){
             window.editor.Text="בדיקה";
             window.Reset();
-            return window.editor.Text.Length==0 && !window.editor.CanUndo ? 0 : 1;
+            return window.editor.Text.Length==0 && !window.editor.CanUndo && IsExitShortcut(Key.F4,ModifierKeys.Alt) && IsExitShortcut(Key.LWin,ModifierKeys.None) && !IsExitShortcut(Key.C,ModifierKeys.Control) ? 0 : 1;
         }
         return app.Run(window);
     }
@@ -35,6 +36,7 @@ sealed class Station : Window
         WindowStyle=WindowStyle.None;
         ResizeMode=ResizeMode.NoResize;
         WindowState=WindowState.Maximized;
+        ShowInTaskbar=false;
         Background=Ink("#0B101B");
         FontFamily=new FontFamily("Segoe UI");
         var page=new DockPanel {Margin=new Thickness(40)};
@@ -77,7 +79,11 @@ sealed class Station : Window
         var surface=new Border {Background=Ink("#151E2D"),BorderBrush=Ink("#29374A"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(20),Padding=new Thickness(12),Child=editor};
         page.Children.Add(surface);
         editor.TextChanged+=(_,_)=>status.Text="שינויים שטרם נשמרו";
-        PreviewKeyDown+=(_,_)=>last=DateTime.UtcNow;
+        PreviewKeyDown+=(_,e)=>{
+            last=DateTime.UtcNow;
+            var key=e.Key==Key.System?e.SystemKey:e.Key;
+            if(IsExitShortcut(key,Keyboard.Modifiers)) e.Handled=true;
+        };
         PreviewMouseDown+=(_,_)=>last=DateTime.UtcNow;
         Closing+=(_,e)=>e.Cancel=true;
         Application.Current.SessionEnding+=(_,_)=>Environment.Exit(0);
@@ -88,6 +94,11 @@ sealed class Station : Window
         timer.Start();
         Reset();
     }
+    static bool IsExitShortcut(Key key, ModifierKeys mods) =>
+        key is Key.LWin or Key.RWin or Key.F10 or Key.Apps ||
+        mods.HasFlag(ModifierKeys.Windows) ||
+        (mods.HasFlag(ModifierKeys.Alt) && key is Key.F4 or Key.Tab or Key.Escape or Key.Space) ||
+        (mods.HasFlag(ModifierKeys.Control) && key==Key.Escape);
     static SolidColorBrush Ink(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
     void Reset(){
         editor.IsUndoEnabled=false;
