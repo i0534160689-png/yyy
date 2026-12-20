@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: preview-release
+  cancel-in-progress: false
 jobs:
   installer:
     runs-on: windows-latest
@@ -22,3 +27,12 @@ jobs:
           name: TorahKiosk-Setup-preview
           path: dist/*.exe
           if-no-files-found: error
+      - name: Publish beta prerelease
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v0.1.0-beta.' + $env:GITHUB_RUN_NUMBER
+          gh release create $tag dist/TorahKiosk-Setup-preview.exe --target $env:GITHUB_SHA --prerelease --title "Torah Kiosk $tag" --notes "Experimental preview only. Full Windows lockdown, SQLite integration and runtime security testing are incomplete. Not suitable for production kiosks."
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
