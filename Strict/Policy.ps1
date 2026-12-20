@@ -45,6 +45,7 @@ $bridge=@{Namespace='root\cimv2\mdm\dmmap';ClassName='MDM_AssignedAccess'}
 $obj=Get-CimInstance @bridge
 if(@($obj).Count -ne 1 -or !$obj){throw 'No unique provider'}
 if($Action -eq 'Remove'){
+  if(!$obj.Configuration){return}
   if($obj.Configuration -notlike "*$id*"){throw 'Not our profile'}
   $obj.Configuration=$null
 }else{
