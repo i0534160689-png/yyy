@@ -10,7 +10,7 @@ sealed class Station : Window
 {
     readonly TextBox editor = new() {
         AcceptsReturn=true, TextWrapping=TextWrapping.Wrap, FontSize=23,
-        Padding=new Thickness(32), BorderThickness=new Thickness(0),
+        Padding=new Thickness(28), BorderThickness=new Thickness(0), Background=Brushes.Transparent, Foreground=Brushes.WhiteSmoke, CaretBrush=Brushes.Aquamarine,
         VerticalScrollBarVisibility=ScrollBarVisibility.Auto, AllowDrop=false,
         ContextMenu=null, MaxLength=500000, UndoLimit=50
     };
@@ -35,21 +35,36 @@ sealed class Station : Window
         WindowStyle=WindowStyle.None;
         ResizeMode=ResizeMode.NoResize;
         WindowState=WindowState.Maximized;
-        Background=new SolidColorBrush(Color.FromRgb(13,32,49));
+        Background=Ink("#0B101B");
         FontFamily=new FontFamily("Segoe UI");
-        var page=new DockPanel {Margin=new Thickness(36)};
+        var page=new DockPanel {Margin=new Thickness(40)};
         Content=page;
-        var header=new TextBlock {Text="עמדת כתיבה     /     TORAH",FontSize=30,
-            FontWeight=FontWeights.Bold,Foreground=Brushes.White,Margin=new Thickness(0,0,0,22)};
+        var header=new StackPanel {Margin=new Thickness(0,0,0,26)};
+        header.Children.Add(new TextBlock {Text="TORAH  /  WORKSPACE",FontSize=15,FontWeight=FontWeights.SemiBold,Foreground=Ink("#5EEAD4"),FlowDirection=FlowDirection.LeftToRight,HorizontalAlignment=HorizontalAlignment.Right});
+        header.Children.Add(new TextBlock {Text="סביבת הכתיבה שלך",FontSize=36,FontWeight=FontWeights.SemiBold,Foreground=Brushes.White,Margin=new Thickness(0,8,0,4)});
+        header.Children.Add(new TextBlock {Text="כתיבה נקייה  •  שמירה לכונן נשלף",FontSize=16,Foreground=Ink("#94A3B8")});
         DockPanel.SetDock(header,Dock.Top);
         page.Children.Add(header);
-        var bar=new WrapPanel {Margin=new Thickness(0,18,0,0)};
+        var bar=new WrapPanel {Margin=new Thickness(0,20,0,0)};
         DockPanel.SetDock(bar,Dock.Bottom);
         page.Children.Add(bar);
         void Add(string title,Action action){
-            var button=new Button {Content=title,FontSize=17,Background=Brushes.Aquamarine,
-                Foreground=Background,BorderThickness=new Thickness(0),Padding=new Thickness(20,10,20,10),
-                Margin=new Thickness(0,0,10,0)};
+            var primary=title.StartsWith("שמירה");
+            var button=new Button {Content=title,FontSize=17,FontWeight=FontWeights.SemiBold,
+                Background=Ink(primary?"#5EEAD4":"#243247"),Foreground=primary?Ink("#0B101B"):Brushes.White,
+                BorderThickness=new Thickness(0),Padding=new Thickness(24,14,24,14),
+                Margin=new Thickness(0,0,10,0),Cursor=System.Windows.Input.Cursors.Hand};
+            var frame=new FrameworkElementFactory(typeof(Border));
+            frame.SetValue(Border.CornerRadiusProperty,new CornerRadius(14));
+            frame.SetBinding(Border.BackgroundProperty,new System.Windows.Data.Binding("Background"){RelativeSource=new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent)});
+            var presenter=new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Center);
+            presenter.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
+            presenter.SetValue(FrameworkElement.MarginProperty,new Thickness(24,14,24,14));
+            frame.AppendChild(presenter);
+            button.Template=new ControlTemplate(typeof(Button)){VisualTree=frame};
+            button.MouseEnter+=(_,_)=>button.Opacity=.85;
+            button.MouseLeave+=(_,_)=>button.Opacity=1;
             button.Click+=(_,_)=>action();
             bar.Children.Add(button);
         }
@@ -59,7 +74,8 @@ sealed class Station : Window
                 MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes) Reset();
         });
         bar.Children.Add(status);
-        page.Children.Add(editor);
+        var surface=new Border {Background=Ink("#151E2D"),BorderBrush=Ink("#29374A"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(20),Padding=new Thickness(12),Child=editor};
+        page.Children.Add(surface);
         editor.TextChanged+=(_,_)=>status.Text="שינויים שטרם נשמרו";
         PreviewKeyDown+=(_,_)=>last=DateTime.UtcNow;
         PreviewMouseDown+=(_,_)=>last=DateTime.UtcNow;
@@ -72,6 +88,7 @@ sealed class Station : Window
         timer.Start();
         Reset();
     }
+    static SolidColorBrush Ink(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
     void Reset(){
         editor.IsUndoEnabled=false;
         editor.Clear();
