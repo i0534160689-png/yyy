@@ -1,0 +1,10 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT NOT NULL COLLATE NOCASE UNIQUE, display_name TEXT NOT NULL, password_hash BLOB NOT NULL, password_salt BLOB NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','operator','user')), enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)), minutes_limit INTEGER CHECK(minutes_limit>0), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS stations(id INTEGER PRIMARY KEY, name TEXT NOT NULL, windows_edition TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS station_settings(station_id INTEGER NOT NULL REFERENCES stations(id) ON DELETE CASCADE, setting_key TEXT NOT NULL, value_json TEXT NOT NULL CHECK(json_valid(value_json)), PRIMARY KEY(station_id,setting_key));
+CREATE TABLE IF NOT EXISTS applications(id INTEGER PRIMARY KEY, station_id INTEGER NOT NULL REFERENCES stations(id) ON DELETE CASCADE, name TEXT NOT NULL, executable_path TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)));
+CREATE TABLE IF NOT EXISTS user_applications(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE, PRIMARY KEY(user_id,application_id));
+CREATE TABLE IF NOT EXISTS sessions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), station_id INTEGER NOT NULL REFERENCES stations(id), started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, ended_at TEXT);
+CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY, actor_id INTEGER REFERENCES users(id), action TEXT NOT NULL, details TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id,started_at);
+CREATE INDEX IF NOT EXISTS audit_time ON audit_log(created_at);
