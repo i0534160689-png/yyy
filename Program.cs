@@ -194,6 +194,9 @@ public class Kiosk : Form
             AutoScroll = true, Padding = new Padding(24)
         };
         layout.Controls.Add(new Label { Text = "הגדרות הקיוסק", Width = 540, Height = 45, Font = new Font("Segoe UI", 20, FontStyle.Bold) });
+        var osInfo = MakeButton("בדיקת תאימות ואבטחת עמדה", 300);
+        osInfo.Click += (_, _) => MessageBox.Show(StationDiagnostics.Report(), "בדיקת עמדה");
+        layout.Controls.Add(osInfo);
         layout.Controls.Add(new Label { Text = "כותרת העמדה", AutoSize = true });
         var title = new TextBox { Text = config.Title, Width = 500 };
         layout.Controls.Add(title);
