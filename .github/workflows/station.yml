@@ -4,7 +4,7 @@ on:
     branches: [kiosk-restricted]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   lab:
     runs-on: windows-2022
@@ -31,3 +31,11 @@ jobs:
           name: Station-Lab
           path: Strict/out/*.exe
           if-no-files-found: error
+      - name: Publish experimental installer
+        if: github.ref == 'refs/heads/kiosk-restricted'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v0.2.0-beta.$env:GITHUB_RUN_NUMBER"
+          gh release create $tag ./out/TorahStation-Lab.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Torah Station $tag" --notes "Experimental WPF station. Installer does not activate lockdown. Windows enforcement and recovery not verified. VM testing only."
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
