@@ -1,0 +1,40 @@
+name: Station lab
+on:
+  push:
+    branches: [kiosk-restricted]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lab:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: Strict
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./Policy.ps1 -Action Test
+      - run: dotnet publish Station.csproj -c Release -r win-x64 --self-contained true -o bin-publish
+      - run: |
+          $p=Start-Process .\bin-publish\TorahStation.exe -ArgumentList '--test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'Editor test failed' }
+      - run: |
+          $iscc="${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc Setup.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Station-Lab
+          path: Strict/out/*.exe
+          if-no-files-found: error
+      - name: Publish experimental installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v0.2.1-beta.' + $env:GITHUB_RUN_NUMBER
+          gh release create $tag ./out/TorahStation-Lab.exe --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title "Torah Station $tag" --notes "Experimental installer for VM testing only. Lockdown activation wizard incomplete. Uninstall recovery code added but not validated on Windows 10 Pro. Do not use on production computers."
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
